@@ -1,25 +1,21 @@
-import React from "react";
-import PropTypes from "prop-types";
-import _ from "lodash";
+import range from "lodash/range";
 
-const Pagination = props => {
-  const { itensCount, pageSize, currentPage, onPageChange } = props;
-
-  const pagesCount = Math.ceil(itensCount / pageSize);
-
-  const pages = _.range(1, pagesCount + 1);
-
+const Pagination = ({ pagesCount, currentPage, onPageChange }) => {
   if (pagesCount === 1) return null;
 
   return (
-    <nav>
+    <nav aria-label="Pages">
       <ul className="pagination">
-        {pages.map(page => (
+        {range(1, pagesCount + 1).map((page) => (
           <li
             key={page}
             className={page === currentPage ? "page-item active" : "page-item"}
           >
-            <button className="page-link" onClick={() => onPageChange(page)}>
+            <button
+              type="button"
+              className="page-link"
+              onClick={() => onPageChange(page)}
+            >
               {page}
             </button>
           </li>
@@ -27,13 +23,6 @@ const Pagination = props => {
       </ul>
     </nav>
   );
-};
-
-Pagination.propTypes = {
-  itensCount: PropTypes.number.isRequired,
-  pageSize: PropTypes.number.isRequired,
-  currentPage: PropTypes.number.isRequired,
-  onPageChange: PropTypes.func.isRequired
 };
 
 export default Pagination;

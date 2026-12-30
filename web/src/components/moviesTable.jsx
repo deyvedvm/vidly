@@ -1,60 +1,47 @@
-import React, { Component } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
-import Table from "./common/table";
+import useAuth from "../hooks/useAuth";
+import DataTable from "./common/dataTable";
 import Like from "./common/like";
 
-import auth from "../services/authService";
+const MoviesTable = ({ table, onSearch, onLike, onDelete }) => {
+  const { user } = useAuth();
 
-class MoviesTable extends Component {
-  columns = [
+  const columns = [
     {
       path: "title",
       label: "Title",
-      content: movie => <Link to={`/movies/${movie._id}`}>{movie.title}</Link>
+      content: (movie) => (
+        <Link to={`/movies/${movie._id}`}>{movie.title}</Link>
+      ),
     },
     { path: "genre.name", label: "Genre" },
     { path: "numberInStock", label: "Stock" },
     { path: "dailyRentalRate", label: "Rate" },
     {
       path: "like",
-      content: movie => (
-        <Like onClick={() => this.props.onLike(movie)} liked={movie.liked} />
-      )
-    }
+      content: (movie) => (
+        <Like onClick={() => onLike(movie)} liked={movie.liked} />
+      ),
+    },
   ];
 
-  deleteColumn = {
+  const deleteColumn = {
     path: "delete",
-
-    content: movie => (
+    content: (movie) => (
       <button
-        onClick={() => this.props.onDelete(movie)}
+        type="button"
+        onClick={() => onDelete(movie)}
         className="btn btn-danger btn-sm"
       >
         Delete
       </button>
-    )
+    ),
   };
 
-  constructor() {
-    super();
-    const user = auth.getCurrentUser();
-    if (user && user.isAdmin) this.columns.push(this.deleteColumn);
-  }
+  if (user?.isAdmin) columns.push(deleteColumn);
 
-  render() {
-    const { movies, onSort, sortColumn } = this.props;
-
-    return (
-      <Table
-        columns={this.columns}
-        data={movies}
-        sortColumn={sortColumn}
-        onSort={onSort}
-      />
-    );
-  }
-}
+  return <DataTable table={table} columns={columns} onSearch={onSearch} />;
+};
 
 export default MoviesTable;

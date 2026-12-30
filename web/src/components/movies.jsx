@@ -1,164 +1,103 @@
-import React, { Component } from "react";
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link } from "react-router";
 import { toast } from "react-toastify";
 
-import ListGroup from "../components/common/listGroup";
-import MoviesTable from "./moviesTable";
-import Pagination from "../components/common/pagination";
-import SearchBox from "./searchBox";
-import { paginate } from "../utils/paginate";
-
-import { getMovies, deleteMovie } from "../services/movieService";
+import useAuth from "../hooks/useAuth";
+import useFetch from "../hooks/useFetch";
+import useTable from "../hooks/useTable";
 import { getGenres } from "../services/genreService";
+import { deleteMovie, getMovies } from "../services/movieService";
+import ListGroup from "./common/listGroup";
+import LoadStatus from "./common/loadStatus";
+import MoviesTable from "./moviesTable";
 
-import _ from "lodash";
+const allGenres = { _id: "", name: "All Genres" };
 
-class Movies extends Component {
-  state = {
-    movies: [],
-    genres: [],
+async function loadMovies() {
+  const [genres, movies] = await Promise.all([getGenres(), getMovies()]);
+  return { genres: [allGenres, ...genres], movies };
+}
+
+const Movies = () => {
+  const { user } = useAuth();
+  const { data, error, setData } = useFetch(loadMovies);
+  const [selectedGenre, setSelectedGenre] = useState(allGenres);
+
+  const movies = data?.movies ?? [];
+  const moviesInGenre = selectedGenre._id
+    ? movies.filter((m) => m.genre._id === selectedGenre._id)
+    : movies;
+
+  const table = useTable(moviesInGenre, {
+    searchPath: "title",
+    sortColumn: { path: "title", order: "asc" },
     pageSize: 4,
-    currentPage: 1,
-    searchQuery: "",
-    selectedGenre: null,
-    sortColumn: { path: "title", order: "asc" }
-  };
+  });
 
-  async componentDidMount() {
-    const { data } = await getGenres();
+  if (!data) return <LoadStatus error={error} />;
 
-    const genres = [{ _id: "", name: "All Genres" }, ...data];
+  const updateMovies = (update) =>
+    setData((data) => ({ ...data, movies: update(data.movies) }));
 
-    const { data: movies } = await getMovies();
+  const handleLike = (movie) =>
+    updateMovies((movies) =>
+      movies.map((m) => (m._id === movie._id ? { ...m, liked: !m.liked } : m)),
+    );
 
-    this.setState({ movies: movies, genres: genres });
-  }
-
-  handleLike = movie => {
-    const movies = [...this.state.movies];
-
-    const index = movies.indexOf(movie);
-
-    movies[index] = { ...movies[index] };
-
-    movies[index].liked = !movies[index].liked;
-
-    this.setState({ movies });
-  };
-
-  handleDelete = async movie => {
-    const originalMovies = this.state.movies;
-
-    const movies = originalMovies.filter(m => m._id !== movie._id);
-
-    this.setState({ movies: movies });
+  const handleDelete = async (movie) => {
+    const originalMovies = data.movies;
+    updateMovies((movies) => movies.filter((m) => m._id !== movie._id));
 
     try {
       await deleteMovie(movie._id);
     } catch (ex) {
-      if (ex.response && ex.response.status === 404) {
-        toast.error("This movie has already been deleted.");
-      }
+      // Already gone from the server: keep it out of the list.
+      if (ex.response?.status === 404)
+        return toast.error("This movie has already been deleted.");
 
-      this.setState({ movies: originalMovies });
+      if (ex.response?.status < 500) toast.error(ex.response.data);
+      updateMovies(() => originalMovies);
     }
   };
 
-  handlePageChange = page => {
-    this.setState({ currentPage: page });
+  const handleGenreSelect = (genre) => {
+    setSelectedGenre(genre);
+    table.handleSearch("");
   };
 
-  handleGenreSelect = genre => {
-    this.setState({ selectedGenre: genre, searchQuery: "", currentPage: 1 });
+  const handleSearch = (query) => {
+    setSelectedGenre(allGenres);
+    table.handleSearch(query);
   };
 
-  handleSearch = query => {
-    this.setState({ searchQuery: query, selectedGenre: null, currentPage: 1 });
-  };
-
-  handleSort = sortColumn => {
-    this.setState({ sortColumn });
-  };
-
-  getPageData = () => {
-    const {
-      pageSize,
-      currentPage,
-      sortColumn,
-      selectedGenre,
-      searchQuery,
-      movies: allMovies
-    } = this.state;
-
-    let filtered = allMovies;
-
-    if (searchQuery) {
-      filtered = allMovies.filter(m =>
-        m.title.toLowerCase().startsWith(searchQuery.toLowerCase())
-      );
-    } else if (selectedGenre && selectedGenre._id) {
-      filtered = allMovies.filter(m => m.genre._id === selectedGenre._id);
-    }
-
-    const sorted = _.orderBy(filtered, [sortColumn.path], [sortColumn.order]);
-
-    const movies = paginate(sorted, currentPage, pageSize);
-
-    return { totalCount: filtered.length, data: movies };
-  };
-
-  render() {
-    const { length: count } = this.state.movies;
-    const { pageSize, currentPage, sortColumn, searchQuery } = this.state;
-    const { user } = this.props;
-
-    if (count === 0) return <p>There are no movies in the database</p>;
-
-    const { totalCount, data: movies } = this.getPageData();
-
-    return (
-      <div className="row">
-        <div className="col-3">
-          <ListGroup
-            items={this.state.genres}
-            selectedItem={this.state.selectedGenre}
-            onItemSelect={this.handleGenreSelect}
-          />
-        </div>
-
-        <div className="col">
-          {user && (
-            <Link
-              to="/movies/new"
-              className="btn btn-primary"
-              style={{ marginBottom: 20 }}
-            >
-              New Movie
-            </Link>
-          )}
-
-          <p>Showing {totalCount} movies in the database</p>
-
-          <SearchBox value={searchQuery} onChange={this.handleSearch} />
-
-          <MoviesTable
-            movies={movies}
-            sortColumn={sortColumn}
-            onLike={this.handleLike}
-            onDelete={this.handleDelete}
-            onSort={this.handleSort}
-          />
-
-          <Pagination
-            itensCount={totalCount}
-            pageSize={pageSize}
-            currentPage={currentPage}
-            onPageChange={this.handlePageChange}
-          />
-        </div>
+  return (
+    <div className="row">
+      <div className="col-md-3 mb-3">
+        <ListGroup
+          items={data.genres}
+          selectedItem={selectedGenre}
+          onItemSelect={handleGenreSelect}
+        />
       </div>
-    );
-  }
-}
+
+      <div className="col">
+        {user && (
+          <Link to="/movies/new" className="btn btn-primary mb-3">
+            New Movie
+          </Link>
+        )}
+
+        <p>Showing {table.totalCount} movies in the database.</p>
+
+        <MoviesTable
+          table={table}
+          onSearch={handleSearch}
+          onLike={handleLike}
+          onDelete={handleDelete}
+        />
+      </div>
+    </div>
+  );
+};
 
 export default Movies;

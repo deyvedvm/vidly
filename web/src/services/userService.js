@@ -1,13 +1,15 @@
 import http from "./httpService";
 
-import { apiUrl } from "../config.json";
-
-const apiEndPoint = `${apiUrl}/users`;
-
-export function register(user) {
-  return http.post(apiEndPoint, {
-    email: user.username,
-    name: user.name,
-    password: user.password
+export async function register({ username, password, name }) {
+  const { headers } = await http.post("/users", {
+    email: username,
+    password,
+    name,
   });
+  return headers["x-auth-token"];
+}
+
+export async function getProfile() {
+  const { data } = await http.get("/users/me");
+  return data;
 }

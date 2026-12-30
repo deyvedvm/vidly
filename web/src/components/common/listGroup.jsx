@@ -1,34 +1,29 @@
-import React from "react";
-
-const ListGroup = props => {
-  const {
-    items,
-    textProperty,
-    valueProperty,
-    selectedItem,
-    onItemSelect
-  } = props;
-
+const ListGroup = ({
+  items,
+  selectedItem,
+  onItemSelect,
+  textProperty = "name",
+  valueProperty = "_id",
+}) => {
   return (
-    <ul className="list-group">
-      {items.map(item => (
-        <li
-          onClick={() => onItemSelect(item)}
-          key={item[valueProperty]}
-          className={
-            item === selectedItem ? "list-group-item active" : "list-group-item"
-          }
-        >
-          {item[textProperty]}
-        </li>
-      ))}
-    </ul>
-  );
-};
+    <div className="list-group">
+      {items.map((item) => {
+        const isActive = item[valueProperty] === selectedItem?.[valueProperty];
 
-ListGroup.defaultProps = {
-  textProperty: "name",
-  valueProperty: "_id"
+        return (
+          <button
+            type="button"
+            onClick={() => onItemSelect(item)}
+            key={item[valueProperty]}
+            className={`list-group-item list-group-item-action ${isActive ? "active" : ""}`}
+            aria-current={isActive}
+          >
+            {item[textProperty]}
+          </button>
+        );
+      })}
+    </div>
+  );
 };
 
 export default ListGroup;

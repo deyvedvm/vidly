@@ -1,48 +1,38 @@
-import React, { Component } from "react";
+const TableHeader = ({ columns, sortColumn, onSort }) => {
+  const raiseSort = (path) => {
+    const isSameColumn = sortColumn.path === path;
+    const order = isSameColumn && sortColumn.order === "asc" ? "desc" : "asc";
 
-class TableHeader extends Component {
-  raiseSort = path => {
-    const sortColumn = { ...this.props.sortColumn };
-
-    if (sortColumn.path === path) {
-      sortColumn.order = sortColumn.order === "asc" ? "desc" : "asc";
-    } else {
-      sortColumn.path = path;
-      sortColumn.order = "asc";
-    }
-
-    this.props.onSort(sortColumn);
+    onSort({ path, order });
   };
 
-  renderSortIcon = column => {
-    const { sortColumn } = this.props;
-
+  const renderSortIcon = (column) => {
     if (column.path !== sortColumn.path) return null;
 
-    if (sortColumn.order === "asc") return <i className="fa fa-sort-asc" />;
-
-    return <i className="fa fa-sort-desc" />;
+    const icon = sortColumn.order === "asc" ? "fa-sort-up" : "fa-sort-down";
+    return <i className={`fa-solid ${icon}`} />;
   };
 
-  render() {
-    return (
-      <thead>
-        <tr>
-          {this.props.columns.map(column => (
-            <th
-              className="clickable"
-              key={column.path}
-              onClick={() => {
-                this.raiseSort(column.path);
-              }}
-            >
-              {column.label} {this.renderSortIcon(column)}
-            </th>
-          ))}
-        </tr>
-      </thead>
-    );
-  }
-}
+  return (
+    <thead>
+      <tr>
+        {columns.map((column) => (
+          <th key={column.path}>
+            {/* Columns without a label (like, delete) are not sortable. */}
+            {column.label && (
+              <button
+                type="button"
+                className="btn-plain"
+                onClick={() => raiseSort(column.path)}
+              >
+                {column.label} {renderSortIcon(column)}
+              </button>
+            )}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+};
 
 export default TableHeader;

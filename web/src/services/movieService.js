@@ -1,31 +1,28 @@
 import http from "./httpService";
 
-import { apiUrl } from "../config.json";
-
-const apiEndPoint = `${apiUrl}/movies`;
+const apiEndpoint = "/movies";
 
 function movieUrl(id) {
-  return `${apiEndPoint}/${id}`;
+  return `${apiEndpoint}/${id}`;
 }
 
-export function getMovies() {
-  return http.get(apiEndPoint);
+export async function getMovies() {
+  const { data } = await http.get(apiEndpoint);
+  return data;
 }
 
-export function getMovie(movieId) {
-  return http.get(movieUrl(movieId));
+export async function getMovie(movieId) {
+  const { data } = await http.get(movieUrl(movieId));
+  return data;
 }
 
-export function saveMovie(movie) {
-  if (movie._id) {
-    const body = { ...movie };
-    delete body._id;
-    return http.put(movieUrl(movie._id), body);
-  }
-
-  return http.post(apiEndPoint, movie);
+export async function saveMovie({ _id, ...body }) {
+  const { data } = _id
+    ? await http.put(movieUrl(_id), body)
+    : await http.post(apiEndpoint, body);
+  return data;
 }
 
-export function deleteMovie(movieId) {
-  return http.delete(movieUrl(movieId));
+export async function deleteMovie(movieId) {
+  await http.delete(movieUrl(movieId));
 }

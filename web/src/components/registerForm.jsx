@@ -1,68 +1,51 @@
-import React from "react";
+import Joi from "joi";
+import { Navigate } from "react-router";
 
+import useAuth from "../hooks/useAuth";
+import useForm from "../hooks/useForm";
 import Form from "./common/form";
+import Input from "./common/input";
 
-import Joi from "joi-browser";
+const schema = Joi.object({
+  name: Joi.string().required().min(2).max(50).label("Name"),
+  // Joi has no list of top-level domains in the browser; the API checks it.
+  username: Joi.string()
+    .required()
+    .email({ tlds: { allow: false } })
+    .label("Username"),
+  password: Joi.string().required().min(5).label("Password"),
+});
 
-import * as userService from "../services/userService";
+const RegisterForm = () => {
+  const { user, register } = useAuth();
+  const form = useForm({
+    initialData: { name: "", username: "", password: "" },
+    schema,
+    onSubmit: register,
+  });
 
-import auth from "../services/authService";
+  if (user) return <Navigate to="/" replace />;
 
-class RegisterForm extends Form {
-  state = {
-    data: { username: "", password: "", name: "" },
-    errors: {}
-  };
-
-  schema = {
-    username: Joi.string()
-      .required()
-      .email()
-      .label("Username"),
-    password: Joi.string()
-      .required()
-      .min(5)
-      .label("Password"),
-    name: Joi.string()
-      .required()
-      .label("Name")
-  };
-
-  doSubmit = async () => {
-    try {
-      const response = await userService.register(this.state.data);
-      auth.loginWithJwt(response.headers["x-auth-token"]);
-
-      // Redirect but do not reload page
-      this.props.history.push("/");
-
-      // Reload the page
-      window.location = "/";
-    } catch (ex) {
-      if (ex.response && ex.response.status === 400) {
-        const errors = { ...this.state.errors };
-        errors.username = ex.response.data;
-        this.setState({ errors });
-      }
-    }
-  };
-
-  render() {
-    return (
-      <div>
-        <h1>Register</h1>
-        <form onSubmit={this.handleSubmit}>
-          {this.renderInput("name", "Name")}
-
-          {this.renderInput("username", "Username")}
-
-          {this.renderInput("password", "Password", "password")}
-
-          {this.renderButton("Register")}
-        </form>
-      </div>
-    );
-  }
-}
+  return (
+    <>
+      <h1>Register</h1>
+      <Form form={form} submitLabel="Register">
+        <Input {...form.field("name")} label="Name" autoComplete="name" />
+        <Input
+          {...form.field("username")}
+          label="Username"
+          type="email"
+          autoComplete="username"
+        />
+        <Input
+          {...form.field("password")}
+          label="Password"
+          type="password"
+          autoComplete="new-password"
+        />
+      </Form>
+    </>
+  );
+};
 
 export default RegisterForm;

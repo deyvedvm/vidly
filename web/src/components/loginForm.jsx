@@ -1,64 +1,47 @@
-import React from "react";
-import { Redirect } from "react-router-dom";
+import Joi from "joi";
+import { Navigate, useLocation } from "react-router";
 
-import Joi from "joi-browser";
-
+import useAuth from "../hooks/useAuth";
+import useForm from "../hooks/useForm";
 import Form from "./common/form";
+import Input from "./common/input";
 
-import auth from "../services/authService";
+const schema = Joi.object({
+  username: Joi.string().required().label("Username"),
+  password: Joi.string().required().label("Password"),
+});
 
-class LoginForm extends Form {
-  state = {
-    data: { username: "", password: "" },
-    errors: {}
-  };
+const LoginForm = () => {
+  const { user, login } = useAuth();
+  const { state } = useLocation();
+  const form = useForm({
+    initialData: { username: "", password: "" },
+    schema,
+    onSubmit: ({ username, password }) => login(username, password),
+  });
 
-  schema = {
-    username: Joi.string()
-      .required()
-      .label("Username"),
-    password: Joi.string()
-      .required()
-      .label("Password")
-  };
+  // Also runs after a successful login: back to the page that required it.
+  if (user) return <Navigate to={state?.from ?? "/"} replace />;
 
-  doSubmit = async () => {
-    try {
-      const { data } = this.state;
-      await auth.login(data.username, data.password);
-
-      // Redirect but do not reload page
-      // this.props.history.push("/");
-
-      // Reload the page
-      const { state } = this.props.location;
-      window.location = state ? state.from.pathname : "/";
-    } catch (ex) {
-      if (ex.response && ex.response.status === 400) {
-        const errors = { ...this.state.errors };
-        errors.username = ex.response.data;
-        this.setState({ errors });
-      }
-    }
-  };
-
-  render() {
-    // When the user is logged he is redirected to /profile
-    if (auth.getCurrentUser()) return <Redirect to="/" />;
-
-    return (
-      <div>
-        <h1>Login</h1>
-        <form onSubmit={this.handleSubmit}>
-          {this.renderInput("username", "Username")}
-
-          {this.renderInput("password", "Password", "password")}
-
-          {this.renderButton("Login")}
-        </form>
-      </div>
-    );
-  }
-}
+  return (
+    <>
+      <h1>Login</h1>
+      <Form form={form} submitLabel="Login">
+        <Input
+          {...form.field("username")}
+          label="Username"
+          type="email"
+          autoComplete="username"
+        />
+        <Input
+          {...form.field("password")}
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+        />
+      </Form>
+    </>
+  );
+};
 
 export default LoginForm;

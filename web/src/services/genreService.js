@@ -1,9 +1,6 @@
 import http from "./httpService";
 
-import { apiUrl } from '../config.json';
-
-const apiEndPoint = `${apiUrl}/genres`;
-
-export function getGenres() {
-  return http.get(apiEndPoint);
+export async function getGenres() {
+  const { data } = await http.get("/genres");
+  return data;
 }

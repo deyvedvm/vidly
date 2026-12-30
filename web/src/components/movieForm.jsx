@@ -1,98 +1,99 @@
-import React from "react";
+import Joi from "joi";
+import { useCallback } from "react";
+import { useNavigate, useParams } from "react-router";
 
-import Joi from "joi-browser";
-
-import Form from "./common/form";
-
-import { getMovie, saveMovie } from "../services/movieService";
+import useFetch from "../hooks/useFetch";
+import useForm from "../hooks/useForm";
 import { getGenres } from "../services/genreService";
+import { getMovie, saveMovie } from "../services/movieService";
+import Form from "./common/form";
+import Input from "./common/input";
+import LoadStatus from "./common/loadStatus";
+import Select from "./common/select";
 
-class MovieForm extends Form {
-  state = {
-    data: {
-      title: "",
-      genreId: "",
-      numberInStock: "",
-      dailyRentalRate: ""
+const schema = Joi.object({
+  _id: Joi.string(),
+  title: Joi.string().required().min(5).max(255).label("Title"),
+  genreId: Joi.string().required().label("Genre"),
+  numberInStock: Joi.number()
+    .required()
+    .integer()
+    .min(0)
+    .max(100)
+    .label("Number in Stock"),
+  dailyRentalRate: Joi.number()
+    .required()
+    .min(0)
+    .max(10)
+    .label("Daily Rental Rate"),
+});
+
+const newMovie = {
+  title: "",
+  genreId: "",
+  numberInStock: "",
+  dailyRentalRate: "",
+};
+
+const mapToViewModel = (movie) => ({
+  _id: movie._id,
+  title: movie.title,
+  genreId: movie.genre._id,
+  numberInStock: movie.numberInStock,
+  dailyRentalRate: movie.dailyRentalRate,
+});
+
+const MovieFields = ({ movie, genres }) => {
+  const navigate = useNavigate();
+  const form = useForm({
+    initialData: movie,
+    schema,
+    onSubmit: async (data) => {
+      await saveMovie(data);
+      navigate("/movies");
     },
-    genres: [],
-    errors: {}
-  };
+  });
 
-  schema = {
-    _id: Joi.string(),
-    title: Joi.string()
-      .required()
-      .label("Title"),
-    genreId: Joi.string()
-      .required()
-      .label("Genre"),
-    numberInStock: Joi.number()
-      .required()
-      .min(0)
-      .max(100)
-      .label("Number in Stock"),
-    dailyRentalRate: Joi.number()
-      .required()
-      .min(0)
-      .max(10)
-      .label("Daily Rental Rate")
-  };
+  return (
+    <Form form={form} submitLabel="Save">
+      <Input {...form.field("title")} label="Title" />
+      <Select {...form.field("genreId")} label="Genre" options={genres} />
+      <Input
+        {...form.field("numberInStock")}
+        label="Number in Stock"
+        type="number"
+      />
+      <Input
+        {...form.field("dailyRentalRate")}
+        label="Rate"
+        type="number"
+        step="0.1"
+      />
+    </Form>
+  );
+};
 
-  async componentDidMount() {
-    await this.populateGenres();
+const MovieForm = () => {
+  const { id } = useParams();
 
-    await this.populateMovie();
-  }
+  const loadMovie = useCallback(async () => {
+    const [genres, movie] = await Promise.all([
+      getGenres(),
+      id === "new" ? newMovie : getMovie(id).then(mapToViewModel),
+    ]);
+    return { genres, movie };
+  }, [id]);
 
-  async populateGenres() {
-    const { data: genres } = await getGenres();
-    this.setState({ genres: genres });
-  }
+  const { data, error } = useFetch(loadMovie);
 
-  async populateMovie() {
-    try {
-      const movieId = this.props.match.params.id;
-      if (movieId === "new") return;
+  if (!data) return <LoadStatus error={error} />;
 
-      const { data: movie } = await getMovie(movieId);
-      this.setState({ data: this.mapToViewModel(movie) });
-    } catch (ex) {
-      if (ex.response && ex.response.status === 404)
-        this.props.history.replace("/not-found");
-    }
-  }
-
-  mapToViewModel(movie) {
-    return {
-      _id: movie._id,
-      title: movie.title,
-      genreId: movie.genre._id,
-      numberInStock: movie.numberInStock,
-      dailyRentalRate: movie.dailyRentalRate
-    };
-  }
-
-  doSubmit = async () => {
-    await saveMovie(this.state.data);
-
-    this.props.history.push("/movies");
-  };
-
-  render() {
-    return (
-      <div>
-        <h1>Movie Form </h1>
-        <form onSubmit={this.handleSubmit}>
-          {this.renderInput("title", "Title")}
-          {this.renderSelect("genreId", "Genre", this.state.genres)}
-          {this.renderInput("numberInStock", "Number in Stock", "number")}
-          {this.renderInput("dailyRentalRate", "Rate")}
-          {this.renderButton("Save")}
-        </form>
-      </div>
-    );
-  }
-}
+  return (
+    <>
+      <h1>Movie Form</h1>
+      <MovieFields {...data} />
+    </>
+  );
+};
 
 export default MovieForm;

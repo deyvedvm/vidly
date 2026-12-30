@@ -1,70 +1,73 @@
-import React from "react";
-import { Link, NavLink } from "react-router-dom";
+import { useState } from "react";
+import { Link, NavLink } from "react-router";
 
-const NavBar = ({ user }) => {
+import useAuth from "../hooks/useAuth";
+
+const NavBar = () => {
+  const { user, logout } = useAuth();
+  const [isOpen, setIsOpen] = useState(false);
+
+  const close = () => setIsOpen(false);
+
+  const renderLink = (to, label) => (
+    <li className="nav-item">
+      <NavLink className="nav-link" to={to} onClick={close}>
+        {label}
+      </NavLink>
+    </li>
+  );
+
   return (
-    <nav className="navbar navbar-expand-lg navbar-light bg-light">
-      <Link className="navbar-brand" to="/">
-        Vidly
-      </Link>
-      <button
-        className="navbar-toggler"
-        type="button"
-        data-toggle="collapse"
-        data-target="#navbarNav"
-        aria-controls="navbarNav"
-        aria-expanded="false"
-        aria-label="Toggle navigation"
-      >
-        <span className="navbar-toggler-icon" />
-      </button>
-      <div className="collapse navbar-collapse" id="navbarNav">
-        <ul className="navbar-nav">
-          <li className="nav-item">
-            <NavLink className="nav-link" to="/movies">
-              Movies
-            </NavLink>
-          </li>
-          <li className="nav-item">
-            <NavLink className="nav-link" to="/customers">
-              Customers
-            </NavLink>
-          </li>
-          <li className="nav-item">
-            <NavLink className="nav-link" to="/rentals">
-              Rentals
-            </NavLink>
-          </li>
-          {!user && (
-            <React.Fragment>
-              <li className="nav-item">
-                <NavLink className="nav-link" to="/login">
-                  Login
-                </NavLink>
-              </li>
-              <li className="nav-item">
-                <NavLink className="nav-link" to="/register">
-                  Register
-                </NavLink>
-              </li>
-            </React.Fragment>
-          )}
+    <nav className="navbar navbar-expand-lg bg-body-tertiary">
+      <div className="container-fluid">
+        <Link className="navbar-brand" to="/" onClick={close}>
+          {import.meta.env.VITE_APP_NAME}
+        </Link>
+        <button
+          className="navbar-toggler"
+          type="button"
+          onClick={() => setIsOpen(!isOpen)}
+          aria-controls="navbarNav"
+          aria-expanded={isOpen}
+          aria-label="Toggle navigation"
+        >
+          <span className="navbar-toggler-icon" />
+        </button>
+        <div
+          className={`collapse navbar-collapse ${isOpen ? "show" : ""}`}
+          id="navbarNav"
+        >
+          <ul className="navbar-nav">
+            {renderLink("/movies", "Movies")}
+            {renderLink("/customers", "Customers")}
+            {renderLink("/rentals", "Rentals")}
 
-          {user && (
-            <React.Fragment>
-              <li className="nav-item">
-                <NavLink className="nav-link" to="/profile">
-                  {user.name}
-                </NavLink>
-              </li>
-              <li className="nav-item">
-                <NavLink className="nav-link" to="/logout">
-                  Logout
-                </NavLink>
-              </li>
-            </React.Fragment>
-          )}
-        </ul>
+            {!user && (
+              <>
+                {renderLink("/login", "Login")}
+                {renderLink("/register", "Register")}
+              </>
+            )}
+
+            {user && (
+              <>
+                {renderLink("/profile", user.name)}
+                <li className="nav-item">
+                  <button
+                    type="button"
+                    className="nav-link"
+                    onClick={() => {
+                      close();
+                      logout();
+                    }}
+                  >
+                    Logout
+                  </button>
+                </li>
+              </>
+            )}
+          </ul>
+        </div>
       </div>
     </nav>
   );

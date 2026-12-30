@@ -3,7 +3,9 @@ import { toast } from "react-toastify";
 
 import logger from "./logService";
 
-axios.interceptors.response.use(null, error => {
+const http = axios.create({ baseURL: import.meta.env.VITE_API_URL });
+
+http.interceptors.response.use(null, (error) => {
   const expectedError =
     error.response &&
     error.response.status >= 400 &&
@@ -12,20 +14,22 @@ axios.interceptors.response.use(null, error => {
   if (!expectedError) {
     logger.log(`Logging the error: ${error}`);
 
-    toast.error("An unexpected error occurred.");
+    // The fixed id avoids one toast per request when the API is down.
+    toast.error("An unexpected error occurred.", { toastId: "unexpected" });
   }
 
   return Promise.reject(error);
 });
 
 function setJwt(jwt) {
-  axios.defaults.headers.common["x-auth-token"] = jwt;
+  if (jwt) http.defaults.headers.common["x-auth-token"] = jwt;
+  else delete http.defaults.headers.common["x-auth-token"];
 }
 
 export default {
-  get: axios.get,
-  post: axios.post,
-  put: axios.put,
-  delete: axios.delete,
-  setJwt: setJwt
+  get: http.get,
+  post: http.post,
+  put: http.put,
+  delete: http.delete,
+  setJwt,
 };

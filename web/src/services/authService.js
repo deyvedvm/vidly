@@ -1,36 +1,31 @@
-import jwtDecode from "jwt-decode";
+import { jwtDecode } from "jwt-decode";
 
 import http from "./httpService";
 
-import { apiUrl } from "../config.json";
-
-const apiEndPoint = `${apiUrl}/auth`;
 const tokenKey = "token";
 
 http.setJwt(getJwt());
 
 export async function login(email, password) {
-  const { data: jwt } = await http.post(apiEndPoint, {
-    email,
-    password
-  });
+  const { data: jwt } = await http.post("/auth", { email, password });
 
-  localStorage.setItem(tokenKey, jwt);
+  loginWithJwt(jwt);
 }
 
 export function loginWithJwt(jwt) {
   localStorage.setItem(tokenKey, jwt);
+  http.setJwt(jwt);
 }
 
 export function logout() {
   localStorage.removeItem(tokenKey);
+  http.setJwt(null);
 }
 
 export function getCurrentUser() {
   try {
-    const jwt = localStorage.getItem(tokenKey);
-    return jwtDecode(jwt);
-  } catch (ex) {
+    return jwtDecode(getJwt());
+  } catch {
     return null;
   }
 }
@@ -44,5 +39,5 @@ export default {
   logout,
   getCurrentUser,
   getJwt,
-  loginWithJwt
+  loginWithJwt,
 };

@@ -1,24 +1,14 @@
-import React from "react";
-import { Route, Redirect } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router";
 
-import auth from "../../services/authService";
+import useAuth from "../../hooks/useAuth";
 
-const ProtectedRoute = ({ path, component: Component, render, ...rest }) => {
-  return (
-    <Route
-      path={path}
-      {...rest}
-      render={props => {
-        if (!auth.getCurrentUser())
-          return (
-            <Redirect
-              to={{ pathname: "/login", state: { from: props.location } }}
-            />
-          );
-        return Component ? <Component {...props} /> : render(props);
-      }}
-    />
-  );
+const ProtectedRoute = () => {
+  const { user } = useAuth();
+  const location = useLocation();
+
+  if (!user) return <Navigate to="/login" state={{ from: location }} replace />;
+
+  return <Outlet />;
 };
 
 export default ProtectedRoute;
